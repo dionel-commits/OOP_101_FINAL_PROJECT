@@ -39,6 +39,11 @@ public class GameGUI extends JFrame {
         new GameGUI().setVisible(true);
     }
 
+    /** The window background in use. Each map has its own (see MAPS); everything else uses the pasture. */
+    static final String DEFAULT_BG = "ui/bg.jpg";
+    private String bgFile = DEFAULT_BG;
+    private String nextBg = DEFAULT_BG;     // set by a screen just before it calls show(); show() then resets it
+
     private GameGUI() {
         super("Nest & Quest");
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -62,13 +67,47 @@ public class GameGUI extends JFrame {
 
     /** Where the inside of the fence lands on screen, in the coordinates of the window background. */
     private java.awt.geom.Rectangle2D.Double fenceRect(Container grass) {
-        BufferedImage bg = raw("ui/bg.jpg");
+        if (!DEFAULT_BG.equals(bgFile)) return null;          // only the pasture has a fence
+        BufferedImage bg = raw(DEFAULT_BG);
         if (bg == null || grass.getWidth() <= 0 || grass.getHeight() <= 0) return null;
         double k = Math.max((double) grass.getWidth() / bg.getWidth(), (double) grass.getHeight() / bg.getHeight());
         double dw = bg.getWidth() * k, dh = bg.getHeight() * k;
         double ox = (grass.getWidth() - dw) / 2, oy = (grass.getHeight() - dh) / 2;
         return new java.awt.geom.Rectangle2D.Double(ox + FENCE[0] * dw, oy + FENCE[1] * dh,
                 (FENCE[2] - FENCE[0]) * dw, (FENCE[3] - FENCE[1]) * dh);
+    }
+
+    /** A dark, see-through card: text stays readable while the map background shows through. */
+    static class Glass extends JPanel {
+        private final int alpha;
+        Glass(LayoutManager lm, int alpha) {
+            super(lm);
+            this.alpha = alpha;
+            setOpaque(false);
+        }
+        @Override protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(new Color(PANEL.getRed(), PANEL.getGreen(), PANEL.getBlue(), alpha));
+            g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
+            g2.setColor(new Color(0x5a3a1c));
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 18, 18);
+            g2.dispose();
+        }
+    }
+
+    /** A panel that is never wider than maxW: the extra width is left empty so the background shows at the sides. */
+    static class Capped extends JPanel {
+        private final int maxW;
+        Capped(LayoutManager lm, int maxW) {
+            super(lm);
+            this.maxW = maxW;
+            setOpaque(false);
+        }
+        @Override public Insets getInsets() {
+            int extra = Math.max(0, (getWidth() - maxW) / 2);
+            return new Insets(0, extra, 0, extra);
+        }
     }
 
     /** A screen layout whose side and bottom margins keep its content inside the fence of the background. */
@@ -225,7 +264,12 @@ public class GameGUI extends JFrame {
     private JPanel screen(String title, JComponent content) {
         JPanel p = new Fenced(new BorderLayout(0, 14), 14, 26, 20);
         JPanel top = plain(new BorderLayout());
-        top.add(label(title, BIG, TEXT), BorderLayout.WEST);
+        Glass titleBox = new Glass(new BorderLayout(), 150);
+        titleBox.setBorder(new EmptyBorder(2, 14, 4, 14));
+        titleBox.add(label(title, BIG, TEXT), BorderLayout.CENTER);
+        JPanel titleWrap = plain(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        titleWrap.add(titleBox);
+        top.add(titleWrap, BorderLayout.WEST);
         if (player != null) top.add(button("Home", PANEL2, e -> hub()), BorderLayout.EAST);
         p.add(top, BorderLayout.NORTH);
         p.add(content, BorderLayout.CENTER);
@@ -233,6 +277,8 @@ public class GameGUI extends JFrame {
     }
 
     private void show(JComponent c) {
+        bgFile = nextBg == null ? DEFAULT_BG : nextBg;
+        nextBg = DEFAULT_BG;
         body.removeAll();
         body.add(c, BorderLayout.CENTER);
         status.removeAll();
@@ -384,16 +430,24 @@ public class GameGUI extends JFrame {
     }
 
     private void question(Mission m) {
+        final int mapIndex = mapOf(m.getMissionId());
+        nextBg = MAPS[mapIndex].background;                 // keep the map's scenery behind the question
         Question q = m.getCurrentQuestion();
-        JPanel head = plain(new BorderLayout(0, 6));
+        Glass head = new Glass(new BorderLayout(0, 8), 205);
+        head.setBorder(new EmptyBorder(10, 16, 12, 16));
         head.add(label("Level " + m.getMissionId() + ": " + m.getTitle() + "  |  Question " + m.getCurrentNumber() + "/" + m.getQuestionCount()
-                + "  |  " + q.getDifficulty().getLabel() + ", " + q.getPoints() + " pts", BOLD, MUTED), BorderLayout.NORTH);
+                + "  |  " + q.getDifficulty().getLabel() + ", " + q.getPoints() + " pts", BOLD, TEXT), BorderLayout.NORTH);
         head.add(bar(m.getCurrentNumber() - 1, m.getQuestionCount(), GOOD), BorderLayout.SOUTH);
 
         JTextArea text = note(q.getText(), MONO, TEXT);
-        text.setOpaque(true);
-        text.setBackground(PANEL);
+        text.setOpaque(false);
         text.setBorder(new EmptyBorder(18, 18, 18, 18));
+        JScrollPane sp = new JScrollPane(text);
+        sp.setBorder(null);
+        sp.setOpaque(false);
+        sp.getViewport().setOpaque(false);
+        Glass textBox = new Glass(new BorderLayout(), 200);
+        textBox.add(sp, BorderLayout.CENTER);
 
         JPanel answers = plain(new GridLayout(0, 2, 10, 10));
         if (q instanceof MultipleChoiceQuestion) {
@@ -406,12 +460,32 @@ public class GameGUI extends JFrame {
             answers.add(button("True", PANEL2, e -> answer(m, q, "T")));
             answers.add(button("False", PANEL2, e -> answer(m, q, "F")));
         }
-        JPanel content = plain(new BorderLayout(0, 14));
+        Capped content = new Capped(new BorderLayout(0, 14), 940);
         content.add(head, BorderLayout.NORTH);
-        content.add(new JScrollPane(text), BorderLayout.CENTER);
+        JPanel textWrap = plain(new GridBagLayout());          // the card is only as tall as its text (scrolls when long)
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridx = 0;
+        gc.weightx = 1;
+        gc.weighty = 0;
+        gc.fill = GridBagConstraints.BOTH;
+        gc.anchor = GridBagConstraints.NORTH;
+        textWrap.add(textBox, gc);
+        GridBagConstraints fill = new GridBagConstraints();     // empty filler pushes the card to the top
+        fill.gridx = 0;
+        fill.gridy = 1;
+        fill.weighty = 1;
+        textWrap.add(plain(new BorderLayout()), fill);
+        content.add(textWrap, BorderLayout.CENTER);
         content.add(answers, BorderLayout.SOUTH);
-        ((JScrollPane) content.getComponent(1)).setBorder(null);
-        show(screen("Mission", content));
+        show(screen(MAPS[mapIndex].name, content));
+    }
+
+    /** Puts a screen's content on a see-through card so it is readable on top of the map background. */
+    private JPanel glassWrap(JComponent inner) {
+        Glass g = new Glass(new BorderLayout(), 205);
+        g.setBorder(new EmptyBorder(20, 34, 20, 34));
+        g.add(inner, BorderLayout.CENTER);
+        return g;
     }
 
     private void answer(Mission m, Question q, String input) {
@@ -424,7 +498,8 @@ public class GameGUI extends JFrame {
                     button(m.isCompleted() ? "Finish mission" : "Next question", ACCENT,
                             e -> { if (m.isCompleted()) finish(m); else question(m); }));
             ((JComponent) col.getComponent(4)).setMaximumSize(new Dimension(560, 200));
-            show(screen(m.getTitle(), centered(col)));
+            nextBg = MAPS[mapOf(m.getMissionId())].background;
+            show(screen(m.getTitle(), centered(glassWrap(col))));
         } catch (InvalidAnswerException e) {
             JOptionPane.showMessageDialog(this, e.getMessage());
         }
@@ -444,7 +519,8 @@ public class GameGUI extends JFrame {
         for (String n : notices) items.add(label(n, BOLD, GOLD));
         if (claimableTasks() > 0) items.add(label("A task is ready to claim - check the TASKS board!", BOLD, GOOD));
         items.add(button("Back to map", ACCENT, e -> mapScreen(mapOf(m.getMissionId()))));
-        show(screen("Rewards", centered(column(items.toArray(new JComponent[0])))));
+        nextBg = MAPS[mapOf(m.getMissionId())].background;
+        show(screen("Rewards", centered(glassWrap(column(items.toArray(new JComponent[0]))))));
     }
 
     // ------------------------------------------------------------------ hatching
@@ -641,6 +717,16 @@ public class GameGUI extends JFrame {
         return c;
     }
 
+    private void buyEgg(Rarity rarity) {
+        try {
+            player.buyEgg(rarity);
+            SaveManager.save(player);
+            shopScreen(0, "You bought a " + rarity.getLabel() + " egg! Hatch it from the Hatch eggs screen.");
+        } catch (InsufficientFundsException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        }
+    }
+
     private void feed(int index, Treat treat) {
         Pet pet = player.getPetCollection().get(index);
         try {
@@ -668,20 +754,21 @@ public class GameGUI extends JFrame {
 
     /** One map of the game: its picture, where its level nodes sit, and the number of its first level. */
     static final class MapDef {
-        final String name, file;
+        final String name, file, background;
         final double[][] nodes;
         final int firstLevel;
-        MapDef(String name, String file, double[][] nodes, int firstLevel) {
+        MapDef(String name, String file, String background, double[][] nodes, int firstLevel) {
             this.name = name;
             this.file = file;
+            this.background = background;      // the window background while you play on this map
             this.nodes = nodes;
             this.firstLevel = firstLevel;
         }
     }
 
     static final MapDef[] MAPS = {
-        new MapDef("Map 1: Green Meadow", "ui/map.jpg", NODES1, 1),      // levels 1 - 16
-        new MapDef("Map 2: Frostpeak", "ui/map2.png", NODES2, 17)};      // levels 17 - 26
+        new MapDef("Map 1: Green Meadow", "ui/map.png", "ui/bg_meadow.jpg", NODES1, 1),      // levels 1 - 16
+        new MapDef("Map 2: Frostpeak", "ui/map2.png", "ui/bg_frost.jpg", NODES2, 17)};      // levels 17 - 26
 
     private int mapOf(int level) {
         for (int i = MAPS.length - 1; i >= 0; i--) if (level >= MAPS[i].firstLevel) return i;
@@ -829,11 +916,51 @@ public class GameGUI extends JFrame {
         tasksScreen();
     }
 
+    private int shopTab = 0;       // 0 = treats, 1 = eggs
+
     private void shopScreen(int sel, String flash) {
         ArtFrame f = new ArtFrame("ui/shop.png", 0.093, 0.225, 0.906, 0.91);
+        JPanel tabs = plain(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        tabs.add(button("Treats", shopTab == 0 ? ACCENT : PANEL2, e -> { shopTab = 0; shopScreen(sel, " "); }));
+        tabs.add(button("Eggs", shopTab == 1 ? ACCENT : PANEL2, e -> { shopTab = 1; shopScreen(sel, " "); }));
+        if (shopTab == 1) {
+            JPanel rows = plain(new GridLayout(0, 1, 0, 4));
+            for (Rarity r : Rarity.values()) {
+                if (r.getEggPrice() <= 0) continue;
+                JPanel row = plain(new BorderLayout(10, 0));
+                row.setPreferredSize(new Dimension(10, 58));
+                String[] pool = Reward.speciesOf(r);
+                JLabel pic = new JLabel(Art.icon(Pet.fileKey(pool[0]) + "_egg.png", 46, false));
+                pic.setPreferredSize(new Dimension(54, 54));
+                row.add(pic, BorderLayout.WEST);
+                JPanel info = plain(new GridLayout(0, 1));
+                info.add(label(r.getLabel() + " Egg", BOLD, rc(r)));
+                info.add(label(r.getEggPrice() + " coins", BASE, GOLD));
+                row.add(info, BorderLayout.CENTER);
+                JButton buy = button("Buy", ACCENT, e -> buyEgg(r));
+                buy.setEnabled(player.getCoins() >= r.getEggPrice());
+                String hatches = String.join(", ", pool);
+                row.setToolTipText("<html>Hatches into one of:<br>" + hatches + "</html>");
+                buy.setToolTipText(row.getToolTipText());
+                row.add(buy, BorderLayout.EAST);
+                rows.add(row);
+            }
+            tabs.add(label("Coins: " + player.getCoins(), BOLD, GOLD));
+            JPanel head = plain(new GridLayout(0, 1, 0, 4));
+            head.add(tabs);
+            JPanel in = plain(new BorderLayout(0, 8));
+            in.setBorder(new EmptyBorder(6, 8, 6, 8));
+            in.add(head, BorderLayout.NORTH);
+            in.add(scroll(rows), BorderLayout.CENTER);
+            in.add(note(flash, BOLD, GOOD), BorderLayout.SOUTH);
+            f.add(in);
+            show(artScreen(f));
+            return;
+        }
         List<Pet> pets = player.getPetCollection();
         final JComboBox<String> box = pets.isEmpty() ? null : new JComboBox<String>();
         JPanel head = plain(new GridLayout(0, 1, 0, 6));
+        head.add(tabs);
         head.add(label("Coins: " + player.getCoins(), BOLD, GOLD));
         if (box == null) {
             head.add(note("Hatch a pet first, then come back to feed it!", BASE, MUTED));
@@ -883,6 +1010,7 @@ public class GameGUI extends JFrame {
     }
 
     private void mapScreen(int index) {
+        nextBg = MAPS[index].background;
         JComponent[] tabs = new JComponent[MAPS.length];
         for (int i = 0; i < MAPS.length; i++) {
             final int idx = i;
@@ -1560,7 +1688,8 @@ public class GameGUI extends JFrame {
     /** The pasture picture as window background (falls back to a plain checkerboard). */
     class Grass extends JPanel {
         @Override protected void paintComponent(Graphics g) {
-            BufferedImage im = raw("ui/bg.jpg");
+            BufferedImage im = raw(bgFile == null ? DEFAULT_BG : bgFile);
+            if (im == null) im = raw(DEFAULT_BG);
             if (im != null) {
                 Graphics2D g2 = (Graphics2D) g;
                 g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);

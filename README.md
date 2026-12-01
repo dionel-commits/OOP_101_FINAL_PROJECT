@@ -28,6 +28,8 @@ Start -> Main menu -> Enter profile -> View missions -> Validate input -> Acquir
 | Logic Ascend | Every 100 points is a level; each level gives a free egg        | Player.addScore |
 | Two maps     | Map 1 Green Meadow = levels 1-16, Map 2 Frostpeak = levels 17-26 (click a node to play; cleared levels get a tick) | GameGUI.MAPS, AdvancedMissions |
 | Tasks        | 33 tasks (clear Level N, clear a map, hatch pets, feed treats, reach a score ...). Press CLAIM to roll a random egg | Task, TaskBank, Player.claimTask |
+| Map backgrounds | Each map has its own window background (Green Meadow = `ui/bg_meadow.jpg`, Frostpeak = `ui/bg_frost.jpg`); it stays behind the questions and rewards while you play that map | GameGUI.MAPS, Glass |
+| Egg shop     | The shop has a Treats tab and an Eggs tab: Common 80, Uncommon 160, Rare 320, Legendary 700, Mythical 1500 coins (species stays a surprise until it hatches) | Rarity.getEggPrice, Player.buyEgg |
 | Egg roll     | Claiming opens a roller: eggs slide past the arrow and stop on your prize | EggRoll |
 | Pixel treats | The shop and pet screens show pixel-art treats (assets/treats/) | Treat.getSpriteFile |
 | Pet effects  | Phoenix and Dragon breathe fire, Kitsune makes foxfire, Tiger slashes, T-Rex roars, Unicorn sparkles, Dog barks, Wolf howls, Spider shoots webs ... on the home screen (hover a pet) and on the hatch screen | PetEffects |
@@ -40,6 +42,8 @@ Start -> Main menu -> Enter profile -> View missions -> Validate input -> Acquir
 | Rare      | Unicorn, Cerberus, Griffin                   |
 | Legendary | Phoenix, Pegasus, Qilin                      |
 | Mythical  | Kitsune, Dragon                              |
+
+Map 1's board is `assets/ui/map.png` (a copy of your `map.jpg` with the grass margin made transparent; the original `map.jpg` is still there).
 
 Pet pictures are `assets/<name>.png` and egg pictures `assets/<name>_egg.png` (spaces and dashes become `_`, e.g. `philippine_eagle.png`, `t_rex_egg.png`).
 The Pets screen has two tabs: **My pets** (feed and level up) and **Collection** (all 16 pets - full colour once you own one, grey until then).

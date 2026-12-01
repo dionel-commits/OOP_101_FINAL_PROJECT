@@ -106,6 +106,23 @@ public class Player implements Serializable {
         return petCollection.get(petIndex).feed(treat);
     }
 
+    /** Shop: buy an egg of the chosen rarity. Its species is still a surprise until it hatches. */
+    public Reward buyEgg(Rarity rarity) throws InsufficientFundsException {
+        int price = rarity.getEggPrice();
+        if (price <= 0) {
+            throw new IllegalArgumentException("That egg is not for sale.");
+        }
+        if (coins < price) {
+            throw new InsufficientFundsException("You need " + price + " coins for a " + rarity.getLabel()
+                    + " egg but only have " + coins + ".");
+        }
+        coins -= price;
+        Reward egg = Reward.generateReward(++eggsEarned, rarity);
+        egg.claimReward();                   // bought eggs carry no bonus points
+        eggInventory.add(egg);
+        return egg;
+    }
+
     // ------------------------------------------------------------------ levels and tasks
 
     private HashSet<Integer> levels() {
