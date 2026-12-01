@@ -20,7 +20,7 @@ public class Main {
             }
         }
         if (!wantConsole && !GraphicsEnvironment.isHeadless()) {
-            javax.swing.SwingUtilities.invokeLater(GameGUI::launch);   // window interface
+            javax.swing.SwingUtilities.invokeLater(GameGUI::launch);   
             return;
         }
         showTitle();
