@@ -14,24 +14,12 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Random;
 
-/**
- * Draws every picture the game needs and saves it into the assets folder:
- * 8 pets, 8 eggs and the 4 UI pictures (bg, map, tasks, shop).
- *
- * Run it ONCE from the NestAndQuest folder, before starting the game:
- *     javac -d out src/*.java
- *     java -cp out AssetGenerator
- *
- * The pixel art is drawn in code: each sprite is painted on a small 64x64 grid and then
- * enlarged with no smoothing, so it keeps the chunky pixel look. Files that already exist
- * are replaced, so the art in the folder always matches this program.
- */
+
 public class AssetGenerator {
 
-    static final int GRID = 64;      // sprite grid size (pixels)
-    static final int SCALE = 6;      // 64 * 6 = 384 px final picture
+    static final int GRID = 64;     
+    static final int SCALE = 6;      
 
-    // ---------------------------------------------------------------- tiny pixel canvas
 
     /** A small drawing surface. Every shape is plain pixels, no anti-aliasing. */
     static class Pix {
