@@ -20,11 +20,9 @@ public class AssetGenerator {
     static final int GRID = 64;     
     static final int SCALE = 6;      
 
-
-    /** A small drawing surface. Every shape is plain pixels, no anti-aliasing. */
     static class Pix {
         final int w, h;
-        final int[] p;   // ARGB, 0 = transparent
+        final int[] p;
 
         Pix(int w, int h) { this.w = w; this.h = h; p = new int[w * h]; }
 
@@ -43,7 +41,6 @@ public class AssetGenerator {
                 }
         }
 
-        /** Like oval but only touches pixels that are already drawn (for shading). */
         void ovalOn(double cx, double cy, double rx, double ry, int c) {
             for (int j = (int) Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++)
                 for (int i = (int) Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
@@ -78,7 +75,6 @@ public class AssetGenerator {
                 }
         }
 
-        /** Dark outline around everything drawn so far: the classic pixel-art look. */
         void outline(int c) {
             int[] copy = p.clone();
             for (int j = 0; j < h; j++)
@@ -93,7 +89,6 @@ public class AssetGenerator {
             return x >= 0 && y >= 0 && x < w && y < h && a[y * w + x] != 0;
         }
 
-        /** Shaded ellipse: lit from the upper left and split into pixel-art tones. */
         void ball(double cx, double cy, double rx, double ry, int base) {
             for (int j = (int) Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++)
                 for (int i = (int) Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
@@ -104,7 +99,6 @@ public class AssetGenerator {
                 }
         }
 
-        /** A line drawn with a round brush. */
         void stroke(double x0, double y0, double x1, double y1, double r, int col) {
             double d = Math.hypot(x1 - x0, y1 - y0);
             int n = (int) Math.ceil(d * 2) + 1;
@@ -114,14 +108,12 @@ public class AssetGenerator {
             }
         }
 
-        /** A thick shaded line (tails, legs, mane strands). */
         void strokeS(double x0, double y0, double x1, double y1, double r, int base) {
             stroke(x0, y0, x1, y1, r, tone(base, 0.0));
             stroke(x0 - 0.5, y0 - 0.5, x1 - 0.5, y1 - 0.5, r * 0.72, base);
             stroke(x0 - 0.9, y0 - 0.9, x1 - 0.9, y1 - 0.9, Math.max(0.5, r * 0.3), tone(base, 0.7));
         }
 
-        /** Outline in a dark version of the colour it surrounds (softer than plain black). */
         void outlineSel(double dk) {
             int[] copy = p.clone();
             for (int j = 0; j < h; j++)
@@ -136,7 +128,6 @@ public class AssetGenerator {
                 }
         }
 
-        /** Soft ground shadow, only on empty pixels. */
         void shadow(double cx, double cy, double rx, double ry) {
             for (int j = (int) Math.floor(cy - ry); j <= Math.ceil(cy + ry); j++)
                 for (int i = (int) Math.floor(cx - rx); i <= Math.ceil(cx + rx); i++) {
@@ -145,7 +136,6 @@ public class AssetGenerator {
                 }
         }
 
-        /** Warm glow around the sprite, in three steps of see-through colour. */
         void glow(double cx, double cy, double rx, double ry, int rgb, int maxAlpha) {
             for (int j = 0; j < h; j++)
                 for (int i = 0; i < w; i++) {
@@ -164,7 +154,6 @@ public class AssetGenerator {
         }
     }
 
-    // ---------------------------------------------------------------- colours
 
     static int c(int rgb) { return 0xFF000000 | rgb; }
     static int mix(int a, int b, double t) {
@@ -179,11 +168,8 @@ public class AssetGenerator {
     static final int INK = c(0x1b1320);
     static final int WHITE = c(0xffffff);
 
-    // ---------------------------------------------------------------- SHADING HELPERS
-
     static final int SHADOW_TINT = 0x241448;
 
-    /** Turns a flat colour into one of five pixel-art tones. l = how much light the spot gets. */
     static int tone(int base, double l) {
         if (l > 0.62) return mix(base, 0xFFFFFF, 0.42);
         if (l > 0.42) return mix(base, 0xFFFFFF, 0.16);
@@ -201,7 +187,6 @@ public class AssetGenerator {
         g.px(x, bot - 1, tone(paw, 0.1)); g.px(x + w - 1, bot - 1, tone(paw, -0.1));
     }
 
-    /** A leaf-shaped feather from (x0,y0) to (x1,y1); colour fades from c0 to c1, with a dark edge. */
     static void feather(Pix g, double x0, double y0, double x1, double y1, double w, int c0, int c1) {
         double d = Math.hypot(x1 - x0, y1 - y0);
         int n = (int) (d * 2) + 1;
@@ -223,32 +208,29 @@ public class AssetGenerator {
 
     static final int[] RAINBOW = {c(0xff4f6f), c(0xff9a3c), c(0xffe14d), c(0x57d86a), c(0x4aa8ff), c(0x9b6cff)};
 
-    /** Eye with a highlight: dark oval, white glint top-left, tiny glint bottom-right. */
     static void bigEye(Pix g, double cx, double cy, double rx, double ry, int iris) {
         g.oval(cx, cy, rx, ry, INK);
         g.ovalOn(cx, cy + ry * 0.25, rx * 0.72, ry * 0.7, iris);
         g.oval(cx - rx * 0.35, cy - ry * 0.4, Math.max(1, rx * 0.4), Math.max(1, rx * 0.4), WHITE);
         g.px((int) (cx + rx * 0.3), (int) (cy + ry * 0.45), c(0xdfe8ff));
-    }
-
-    // ---------------------------------------------------------------- PETS (64 x 64 grid)
+      }
 
     static Pix slime() {
         Pix g = new Pix(GRID, GRID);
         int gel = c(0x5fd23c);
-        g.ball(32, 53, 28, 5, c(0x3aa332));                       // puddle it sits in
-        g.ball(32, 40, 25, 19, gel);                              // body
+        g.ball(32, 53, 28, 5, c(0x3aa332));                      
+        g.ball(32, 40, 25, 19, gel);                            
         g.ball(7, 55, 3, 3, c(0x4fc03a)); g.ball(57, 55, 3, 3, c(0x4fc03a));
         for (int j = 54; j < GRID; j++) for (int i = 0; i < GRID; i++) g.p[j * GRID + i] = 0;
         g.ovalOn(32, 52, 22, 3, c(0x3aa332));
-        g.ball(22, 28, 7, 4.5, c(0xc8ffa8));                      // glossy shine
+        g.ball(22, 28, 7, 4.5, c(0xc8ffa8));                     
         g.rect(17, 25, 3, 3, WHITE); g.px(25, 23, WHITE); g.px(26, 23, WHITE);
-        for (int[] b : new int[][]{{44, 31, 3}, {40, 46, 2}, {17, 44, 2}}) {   // bubbles inside the gel
+        for (int[] b : new int[][]{{44, 31, 3}, {40, 46, 2}, {17, 44, 2}}) {   
             g.oval(b[0], b[1], b[2], b[2], c(0x88ec6a)); g.oval(b[0], b[1], b[2] - 1, b[2] - 1, c(0x4cc236));
             g.px(b[0] - 1, b[1] - 1, WHITE);
         }
         bigEye(g, 23, 40, 3.2, 4.8, c(0x2a2a40)); bigEye(g, 41, 40, 3.2, 4.8, c(0x2a2a40));
-        g.ball(15, 46, 3.2, 2, c(0xff9ab0)); g.ball(49, 46, 3.2, 2, c(0xff9ab0));   // blush
+        g.ball(15, 46, 3.2, 2, c(0xff9ab0)); g.ball(49, 46, 3.2, 2, c(0xff9ab0));  
         for (int i = 0; i < 6; i++) g.px(28 + i, 47 + (i == 0 || i == 5 ? -1 : 0) + (i > 0 && i < 5 ? 0 : 0), INK);
         g.px(29, 48, INK); g.px(34, 48, INK); g.px(30, 49, c(0xff6f8a)); g.px(31, 49, c(0xff6f8a)); g.px(32, 49, c(0xff6f8a)); g.px(33, 49, c(0xff6f8a));
         g.outlineSel(0.72);
@@ -259,21 +241,21 @@ public class AssetGenerator {
     static Pix dog() {
         Pix g = new Pix(GRID, GRID);
         int fur = c(0xdc9c4c), pale = c(0xf6dcaa), deep = c(0xa8692a);
-        leg(g, 17, 48, 59, 6, deep, pale); leg(g, 39, 48, 59, 6, deep, pale);       // far legs
-        g.strokeS(11, 42, 6, 28, 3.4, fur); g.ball(5.5, 27, 3.2, 3.2, pale);          // tail
-        g.ball(27, 45, 19, 11, fur);                                                  // body
+        leg(g, 17, 48, 59, 6, deep, pale); leg(g, 39, 48, 59, 6, deep, pale);     
+        g.strokeS(11, 42, 6, 28, 3.4, fur); g.ball(5.5, 27, 3.2, 3.2, pale);         
+        g.ball(27, 45, 19, 11, fur);                                                 
         g.ball(30, 53, 14, 5, pale);
-        leg(g, 12, 49, 60, 6, fur, pale); leg(g, 34, 49, 60, 6, fur, pale);          // near legs
-        g.ball(44, 27, 13.5, 12.5, fur);                                              // head
-        g.ball(45, 17, 3, 5, c(0xe9b06a));                                            // forehead fluff
-        g.ball(34, 23, 5, 8, deep); g.ball(33, 30, 4, 6, deep);                       // floppy ear
-        g.ball(54, 33, 8, 6.5, pale);                                                 // muzzle
+        leg(g, 12, 49, 60, 6, fur, pale); leg(g, 34, 49, 60, 6, fur, pale);        
+        g.ball(44, 27, 13.5, 12.5, fur);                                            
+        g.ball(45, 17, 3, 5, c(0xe9b06a));                                           
+        g.ball(34, 23, 5, 8, deep); g.ball(33, 30, 4, 6, deep);                    
+        g.ball(54, 33, 8, 6.5, pale);                                                
         g.ball(60, 30, 3.4, 2.8, c(0x2a1a1a)); g.px(59, 29, c(0xaab4c8));
         g.line(57, 36, 51, 37, c(0x5a2e12)); g.px(51, 36, c(0x5a2e12));
-        g.ball(54, 40, 2.8, 3.4, c(0xff7f9a)); g.px(54, 38, c(0xffb0c0));             // tongue
+        g.ball(54, 40, 2.8, 3.4, c(0xff7f9a)); g.px(54, 38, c(0xffb0c0));          
         bigEye(g, 49, 24, 2.8, 3.6, c(0x3a2410));
-        g.line(46, 19, 51, 19, deep);                                                 // brow
-        g.ball(45, 32, 3, 2, c(0xf2a070));                                            // blush
+        g.line(46, 19, 51, 19, deep);                                                
+        g.ball(45, 32, 3, 2, c(0xf2a070));                                           
         g.rect(34, 38, 6, 6, c(0xd8403a)); g.rect(34, 38, 1, 6, c(0xff7a6a)); g.ball(38, 46, 2.4, 2.4, c(0xffd23f)); // collar + tag
         g.outlineSel(0.72);
         g.shadow(31, 60.5, 25, 2.5);
