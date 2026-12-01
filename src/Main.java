@@ -45,7 +45,7 @@ public class Main {
         System.out.println("\nProgress saved. Keep practicing, " + player.getUsername() + "! Bye!");
     }
 
-    // ------------------------------------------------------------------ screens
+    
 
     private static void showTitle() {
         System.out.println("==========================================");
