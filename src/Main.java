@@ -7,12 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-/**
- * Nest & Quest - answer coding missions, earn eggs, hatch and grow collectible pets.
- *
- * Program flow: Start -> Main interface -> Enter profile -> View missions ->
- * Validate input -> Acquire rewards -> Display achievements / eggs / pets -> Exit
- */
 public class Main {
     private static final Scanner INPUT = new Scanner(System.in);
     private static final ArrayList<Mission> MISSIONS = QuestionBank.createMissions();
@@ -51,7 +45,7 @@ public class Main {
         System.out.println("\nProgress saved. Keep practicing, " + player.getUsername() + "! Bye!");
     }
 
-    // ------------------------------------------------------------------ screens
+    
 
     private static void showTitle() {
         System.out.println("==========================================");
