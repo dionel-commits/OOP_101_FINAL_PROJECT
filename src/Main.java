@@ -87,7 +87,6 @@ public class Main {
         System.out.println("  6. Save & exit");
     }
 
-    // ------------------------------------------------------------------ missions
 
     private static void playMission() {
         System.out.println("\n---- MISSIONS ----");
@@ -154,7 +153,6 @@ public class Main {
         }
     }
 
-    // ------------------------------------------------------------------ hatching
 
     private static void hatchEgg() {
         try {
@@ -207,7 +205,6 @@ public class Main {
         }
     }
 
-    // ------------------------------------------------------------------ Buddy Bloom
 
     private static void buddyBloom() {
         List<Pet> pets = player.getPetCollection();
@@ -246,7 +243,6 @@ public class Main {
         }
     }
 
-    // ------------------------------------------------------------------ progress
 
     private static void showProgress() {
         System.out.println();
@@ -265,7 +261,6 @@ public class Main {
         }
     }
 
-    // ------------------------------------------------------------------ input helpers
 
     private static String readLine(String prompt) {
         System.out.print(prompt);
