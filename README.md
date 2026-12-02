@@ -2,7 +2,7 @@
 
 A Java console game: answer coding missions, earn eggs, hatch and grow collectible pets.
 Your pets wander around the fence on the home screen. Pixel-art eggs and pets (from the team's art sheet) pop up in a small window when you earn
-an egg or hatch a pet. No screen? The game runs fine in plain text.
+an egg or hatch a pet.
 
 ## Run it
     cd NestAndQuest
